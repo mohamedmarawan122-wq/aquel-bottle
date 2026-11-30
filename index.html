@@ -18,12 +18,22 @@ nav b{font:800 18px Syne;letter-spacing:.3em}
 #toast.on{opacity:1;transform:translateX(-50%)}
 .hint{position:fixed;top:50%;right:36px;z-index:5;font-size:10px;letter-spacing:.3em;writing-mode:vertical-rl;opacity:.6}
 @media(max-width:700px){nav{padding:18px}.info{left:18px;right:18px;bottom:150px;max-width:none;text-align:center}#big{font-size:34vw;top:36%}.buy{left:18px;right:18px;bottom:28px}.sw{justify-content:center}.buy button{width:100%}.hint{display:none}}
+#sh{position:fixed;inset:0;z-index:20;background:#0e1a3a;color:#fff;clip-path:circle(0 at calc(100% - 60px) 30px);transition:clip-path .7s cubic-bezier(.7,0,.2,1);overflow:auto;padding:80px 36px 40px}
+#sh.on{clip-path:circle(150% at calc(100% - 60px) 30px)}#sh .w{max-width:620px;margin:0 auto}
+#sh h2{font:800 44px Syne;margin-bottom:8px}#sh .dm{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#f3be7a;margin-bottom:22px;line-height:1.7}
+.it{display:grid;grid-template-columns:48px 1fr auto;gap:14px;align-items:center;padding:16px 0;border-top:1px solid rgba(255,255,255,.18)}.it i{width:48px;height:48px;border-radius:12px}
+.it b{font:700 14px Manrope;display:block}.it span{font-size:11px;opacity:.7}.q{display:flex;gap:8px;align-items:center;margin-top:8px}.q button{width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:none;color:#fff;cursor:pointer}.q u{font-size:11px;margin-left:8px;cursor:pointer;opacity:.7}
+.tt{display:flex;justify-content:space-between;padding:10px 0;font-size:13px}.tt.big{font:800 20px Syne;border-top:1px solid rgba(255,255,255,.18);margin-top:8px;padding-top:16px}
+#sh .go{width:100%;margin-top:18px;background:#fff;color:#0e1a3a;border:0;padding:16px;letter-spacing:.2em;text-transform:uppercase;font:700 11px Manrope;cursor:pointer}#sh .go[disabled]{opacity:.4}
+#sh input{width:100%;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.4);color:#fff;padding:10px 0;margin:6px 0 14px;font:500 15px Manrope;outline:0}#sh label{font-size:9px;letter-spacing:.2em;text-transform:uppercase;opacity:.65}
+#sh .cl{position:fixed;right:28px;top:20px;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:none;color:#fff;cursor:pointer;z-index:21;display:none}#sh.on .cl{display:block}
+nav span{cursor:pointer}
 </style></head><body>
-<nav><b>AQUEL</b><span id="bag">Bag (0)</span></nav>
+<nav><b>AQUEL</b><span id="bag" style="cursor:pointer">Bag (0)</span></nav>
 <div id="big">AQUEL</div>
-<div class="info"><h1 id="nm">Glacier</h1><p>Double-wall steel bottle. Keeps water cold for 24 hours. Drag to turn it.</p></div>
+<div class="info"><h1 id="nm">Glacier</h1><p>Double-wall steel bottle. Concept product, specs are illustrative. Drag to turn it.</p></div>
 <div class="buy"><div class="sw" id="sw"></div><button id="add">Add to bag +</button></div>
-<div class="hint">DRAG TO ROTATE</div><div id="toast">Demo store. Nothing is sent or charged.</div>
+<div class="hint">DRAG TO ROTATE</div><div id="sh"><button class="cl" id="cl">&times;</button><div class="w" id="w"></div></div><div id="toast">Demo store. Nothing is sent or charged.</div>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -55,7 +65,19 @@ addEventListener('pointermove',e=>{if(drag){vel=(e.clientX-lx)*.008;lx=e.clientX
 const names=Object.keys(COL);const sw=document.getElementById('sw');let cur='Glacier';
 function pick(n){cur=n;body.material.color.setHex(COL[n]);document.getElementById('nm').textContent=n;setBG(BG[n]);[...sw.children].forEach(x=>x.classList.toggle('on',x.dataset.n===n));document.getElementById('big').style.color={Glacier:'rgba(255,255,255,.55)',Ember:'rgba(255,255,255,.6)',Moss:'rgba(255,255,255,.6)'}[n]}
 names.forEach(n=>{const i=document.createElement('i');i.dataset.n=n;i.style.background='#'+COL[n].toString(16).padStart(6,'0');i.onclick=()=>pick(n);sw.appendChild(i)});pick('Glacier');
-let bag=0;document.getElementById('add').onclick=()=>{bag++;document.getElementById('bag').textContent='Bag ('+bag+')';const t=document.getElementById('toast');t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1800)};
-window.__pick=pick;window.__rot=a=>{rot=a;vel=0};
+const PR={Glacier:640,Ember:640,Moss:640};let bag=[],view='bag',info={n:'',p:'',a:''};const $=id=>document.getElementById(id);
+const hex=n=>'#'+COL[n].toString(16).padStart(6,'0');
+function upd(){const c=bag.reduce((a,b)=>a+b.q,0);$('bag').textContent='Bag ('+c+')'}
+function draw(){const w=$('w'),sub=bag.reduce((a,b)=>a+b.q*PR[b.n],0),sh=bag.length?60:0;
+ if(view==='bag'){w.innerHTML=`<h2>Bag</h2><div class="dm">Demo store. Prices and specs are made up. Nothing is sent or charged.</div>`+(bag.length?bag.map((b,k)=>`<div class="it"><i style="background:${hex(b.n)}"></i><div><b>${b.n} bottle</b><span>Concept steel bottle, 750 ml</span><div class="q"><button data-k="${k}" data-d="-1">-</button>${b.q}<button data-k="${k}" data-d="1">+</button><u data-r="${k}">Remove</u></div></div><div>${b.q*PR[b.n]} EGP</div></div>`).join(''):'<p style="opacity:.7;font-size:13px">Your bag is empty.</p>')+`<div class="tt"><span>Subtotal</span><span>${sub} EGP</span></div><div class="tt"><span>Shipping</span><span>${sh} EGP</span></div><div class="tt big"><span>Total</span><span>${sub+sh} EGP</span></div><button class="go" id="go" ${bag.length?'':'disabled'}>Checkout (demo)</button>`;
+  $('go').onclick=()=>{view='det';draw()};
+  w.querySelectorAll('[data-d]').forEach(x=>x.onclick=()=>{const b=bag[+x.dataset.k];b.q=Math.max(1,b.q+ +x.dataset.d);upd();draw()});
+  w.querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{bag.splice(+x.dataset.r,1);upd();draw()})}
+ else if(view==='det'){w.innerHTML=`<h2>Delivery</h2><div class="dm">Demo checkout. Use made-up details only. Nothing is saved or sent. No card or payment details are asked for.</div><label>Name</label><input id="i1" value="${info.n}"><label>Phone</label><input id="i2" value="${info.p}"><label>Address</label><input id="i3" value="${info.a}"><div class="tt big"><span>Total</span><span>${sub+sh} EGP</span></div><button class="go" id="go">Place demo order</button><button class="go" id="bk" style="background:none;color:#fff;border:1px solid rgba(255,255,255,.4)">Back to bag</button>`;
+  $('go').onclick=()=>{info={n:$('i1').value,p:$('i2').value,a:$('i3').value};bag=[];upd();view='ok';draw()};$('bk').onclick=()=>{view='bag';draw()}}
+ else{w.innerHTML=`<h2>Demo order placed</h2><div class="dm">This was a simulation. No order was created, nothing was charged, nothing will be delivered.</div><button class="go" id="go">Back to the shop</button>`;$('go').onclick=()=>{view='bag';$('sh').classList.remove('on')}}}
+$('add').onclick=()=>{const f=bag.find(b=>b.n===cur);f?f.q++:bag.push({n:cur,q:1});upd();const t=$('toast');t.textContent='Added to bag';t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1200)};
+$('bag').onclick=()=>{view='bag';draw();$('sh').classList.add('on')};$('cl').onclick=()=>$('sh').classList.remove('on');
+window.__pick=pick;window.__bag=()=>{$('add').click();$('add').click();$('bag').click()};window.__step=()=>{$('go').click()};window.__rot=a=>{rot=a;vel=0};
 function f(t){requestAnimationFrame(f);if(!drag)vel+=(.006-vel)*.03;rot+=vel;G.rotation.y=rot;G.position.y=-2.5+Math.sin(t/900)*.08;G.rotation.z=Math.sin(t/1300)*.04;R.render(S,C)}f(0);
 </script></body></html>
