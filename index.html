@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AQUEL, steel bottle (concept shop)</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;800&family=Manrope:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}body{font-family:Manrope,sans-serif;color:#0e1a3a;background:#dfe3ff;height:100vh;overflow:hidden}
+canvas{position:fixed;inset:0;display:block}
+nav{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;padding:24px 36px;font-size:11px;letter-spacing:.22em;text-transform:uppercase;font-weight:700}
+nav b{font:800 18px Syne;letter-spacing:.3em}
+#big{position:fixed;left:0;right:0;top:50%;transform:translateY(-58%);text-align:center;font:800 clamp(90px,24vw,360px)/1 Syne;color:rgba(255,255,255,.55);letter-spacing:-.04em;z-index:1;pointer-events:none;transition:color .6s}
+.info{position:fixed;z-index:5;left:36px;bottom:42px;max-width:300px}
+.info h1{font:800 26px Syne;margin-bottom:8px}.info p{font-size:12px;line-height:1.8;opacity:.75}
+.buy{position:fixed;z-index:5;right:36px;bottom:42px;text-align:right}
+.sw{display:flex;gap:12px;justify-content:flex-end;margin-bottom:16px}
+.sw i{width:34px;height:34px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:.3s;box-shadow:0 4px 14px rgba(14,26,58,.25)}
+.sw i.on{border-color:#0e1a3a;transform:scale(1.15)}
+.buy button{background:#0e1a3a;color:#fff;border:0;padding:16px 34px;letter-spacing:.2em;text-transform:uppercase;font:700 11px Manrope;cursor:pointer}
+#toast{position:fixed;left:50%;top:80px;transform:translateX(-50%) translateY(-20px);background:#0e1a3a;color:#fff;padding:12px 20px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:0;transition:.4s;z-index:9}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.hint{position:fixed;top:50%;right:36px;z-index:5;font-size:10px;letter-spacing:.3em;writing-mode:vertical-rl;opacity:.6}
+@media(max-width:700px){nav{padding:18px}.info{left:18px;right:18px;bottom:150px;max-width:none;text-align:center}#big{font-size:34vw;top:36%}.buy{left:18px;right:18px;bottom:28px}.sw{justify-content:center}.buy button{width:100%}.hint{display:none}}
+</style></head><body>
+<nav><b>AQUEL</b><span id="bag">Bag (0)</span></nav>
+<div id="big">AQUEL</div>
+<div class="info"><h1 id="nm">Glacier</h1><p>Double-wall steel bottle. Keeps water cold for 24 hours. Drag to turn it.</p></div>
+<div class="buy"><div class="sw" id="sw"></div><button id="add">Add to bag +</button></div>
+<div class="hint">DRAG TO ROTATE</div><div id="toast">Demo store. Nothing is sent or charged.</div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);R.toneMapping=THREE.ACESFilmicToneMapping;
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(34,1,.1,100);C.position.set(0,.2,8.6);
+function rs(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;const m=innerWidth<700;C.position.z=m?15:8.6;C.position.y=m?-1.6:.2;C.updateProjectionMatrix()}addEventListener('resize',rs);rs();
+// background
+const bc=document.createElement('canvas');bc.width=4;bc.height=256;const bg=bc.getContext('2d');
+const BG={Glacier:['#c9d4ff','#eef1ff','#a9bdf5'],Ember:['#ffd2b8','#fff1e6','#f2a487'],Moss:['#cfe8d4','#f1faf2','#9ccaa7']};
+function setBG(c){const g=bg.createLinearGradient(0,0,0,256);g.addColorStop(0,c[0]);g.addColorStop(.5,c[1]);g.addColorStop(1,c[2]);bg.fillStyle=g;bg.fillRect(0,0,4,256);document.body.style.background=`linear-gradient(${c[0]},${c[1]} 50%,${c[2]})`}
+// env for reflections
+const ec=document.createElement('canvas');ec.width=512;ec.height=256;const ex=ec.getContext('2d');
+const eg=ex.createLinearGradient(0,0,0,256);eg.addColorStop(0,'#ffffff');eg.addColorStop(.5,'#8aa0d8');eg.addColorStop(1,'#1c2a5a');ex.fillStyle=eg;ex.fillRect(0,0,512,256);
+ex.fillStyle='#fff';ex.fillRect(60,40,40,170);ex.fillRect(300,30,90,60);ex.fillStyle='#0a1230';ex.fillRect(190,0,16,256);
+const et=new THREE.CanvasTexture(ec);et.mapping=THREE.EquirectangularReflectionMapping;et.colorSpace=THREE.SRGBColorSpace;S.environment=et;
+const pts=[[0,0],[.78,0],[.9,.08],[.95,.3],[.95,3.3],[.9,3.55],[.62,3.78],[.42,3.86],[.42,4.2],[.36,4.3],[.36,4.5],[0,4.5]].map(p=>new THREE.Vector2(p[0],p[1]));
+const cap=[[0,4.5],[.5,4.5],[.54,4.55],[.54,4.95],[.5,5.02],[0,5.02]].map(p=>new THREE.Vector2(p[0],p[1]));
+const COL={Glacier:0x3f66d8,Ember:0xd8642f,Moss:0x3a8f58};
+const body=new THREE.Mesh(new THREE.LatheGeometry(pts.slice(0,-3),72),new THREE.MeshStandardMaterial({color:COL.Glacier,metalness:.85,roughness:.22,envMapIntensity:1.4}));
+const neck=new THREE.Mesh(new THREE.LatheGeometry(pts.slice(-4),72),body.material);
+const lid=new THREE.Mesh(new THREE.LatheGeometry(cap,72),new THREE.MeshStandardMaterial({color:0xeaeaf0,metalness:.9,roughness:.18}));
+const G=new THREE.Group();G.add(body,neck,lid);G.position.y=-2.5;S.add(G);
+S.add(new THREE.AmbientLight(0xffffff,.4));const dl=new THREE.DirectionalLight(0xffffff,2);dl.position.set(3,4,5);S.add(dl);
+// ring light shadow
+const sh=new THREE.Mesh(new THREE.CircleGeometry(1.5,48),new THREE.MeshBasicMaterial({color:0x0e1a3a,transparent:true,opacity:.15}));sh.rotation.x=-Math.PI/2;sh.position.y=-2.52;S.add(sh);
+let rot=0,vel=.006,drag=false,lx=0,tilt=0;
+addEventListener('pointerdown',e=>{drag=true;lx=e.clientX});addEventListener('pointerup',()=>drag=false);
+addEventListener('pointermove',e=>{if(drag){vel=(e.clientX-lx)*.008;lx=e.clientX}});
+const names=Object.keys(COL);const sw=document.getElementById('sw');let cur='Glacier';
+function pick(n){cur=n;body.material.color.setHex(COL[n]);document.getElementById('nm').textContent=n;setBG(BG[n]);[...sw.children].forEach(x=>x.classList.toggle('on',x.dataset.n===n));document.getElementById('big').style.color={Glacier:'rgba(255,255,255,.55)',Ember:'rgba(255,255,255,.6)',Moss:'rgba(255,255,255,.6)'}[n]}
+names.forEach(n=>{const i=document.createElement('i');i.dataset.n=n;i.style.background='#'+COL[n].toString(16).padStart(6,'0');i.onclick=()=>pick(n);sw.appendChild(i)});pick('Glacier');
+let bag=0;document.getElementById('add').onclick=()=>{bag++;document.getElementById('bag').textContent='Bag ('+bag+')';const t=document.getElementById('toast');t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1800)};
+window.__pick=pick;window.__rot=a=>{rot=a;vel=0};
+function f(t){requestAnimationFrame(f);if(!drag)vel+=(.006-vel)*.03;rot+=vel;G.rotation.y=rot;G.position.y=-2.5+Math.sin(t/900)*.08;G.rotation.z=Math.sin(t/1300)*.04;R.render(S,C)}f(0);
+</script></body></html>
