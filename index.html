@@ -3,7 +3,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;800&family=Manrope:wght@300;500;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0}body{font-family:Manrope,sans-serif;color:#0e1a3a;background:#dfe3ff;height:100vh;overflow:hidden}
-canvas{position:fixed;inset:0;display:block}
+canvas{position:fixed;inset:0;display:block;z-index:2}
 nav{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;padding:24px 36px;font-size:11px;letter-spacing:.22em;text-transform:uppercase;font-weight:700}
 nav b{font:800 18px Syne;letter-spacing:.3em}
 #big{position:fixed;left:0;right:0;top:50%;transform:translateY(-58%);text-align:center;font:800 clamp(90px,24vw,360px)/1 Syne;color:rgba(255,255,255,.55);letter-spacing:-.04em;z-index:1;pointer-events:none;transition:color .6s}
@@ -34,31 +34,42 @@ nav span{cursor:pointer}
 <div class="info"><h1 id="nm">Glacier</h1><p>Double-wall steel bottle. Concept product, specs are illustrative. Drag to turn it.</p></div>
 <div class="buy"><div class="sw" id="sw"></div><button id="add">Add to bag +</button></div>
 <div class="hint">DRAG TO ROTATE</div><div id="sh"><button class="cl" id="cl">&times;</button><div class="w" id="w"></div></div><div id="toast">Demo store. Nothing is sent or charged.</div>
-<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);R.toneMapping=THREE.ACESFilmicToneMapping;
 const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(34,1,.1,100);C.position.set(0,.2,8.6);
-function rs(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;const m=innerWidth<700;C.position.z=m?15:8.6;C.position.y=m?-1.6:.2;C.updateProjectionMatrix()}addEventListener('resize',rs);rs();
+function rs(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;const m=innerWidth<700;C.position.z=m?17:11.2;C.position.y=m?-1.2:.1;C.updateProjectionMatrix()}addEventListener('resize',rs);rs();
 // background
 const bc=document.createElement('canvas');bc.width=4;bc.height=256;const bg=bc.getContext('2d');
 const BG={Glacier:['#c9d4ff','#eef1ff','#a9bdf5'],Ember:['#ffd2b8','#fff1e6','#f2a487'],Moss:['#cfe8d4','#f1faf2','#9ccaa7']};
 function setBG(c){const g=bg.createLinearGradient(0,0,0,256);g.addColorStop(0,c[0]);g.addColorStop(.5,c[1]);g.addColorStop(1,c[2]);bg.fillStyle=g;bg.fillRect(0,0,4,256);document.body.style.background=`linear-gradient(${c[0]},${c[1]} 50%,${c[2]})`}
-// env for reflections
-const ec=document.createElement('canvas');ec.width=512;ec.height=256;const ex=ec.getContext('2d');
-const eg=ex.createLinearGradient(0,0,0,256);eg.addColorStop(0,'#ffffff');eg.addColorStop(.5,'#8aa0d8');eg.addColorStop(1,'#1c2a5a');ex.fillStyle=eg;ex.fillRect(0,0,512,256);
-ex.fillStyle='#fff';ex.fillRect(60,40,40,170);ex.fillRect(300,30,90,60);ex.fillStyle='#0a1230';ex.fillRect(190,0,16,256);
-const et=new THREE.CanvasTexture(ec);et.mapping=THREE.EquirectangularReflectionMapping;et.colorSpace=THREE.SRGBColorSpace;S.environment=et;
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+S.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),0.03).texture;
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 const pts=[[0,0],[.78,0],[.9,.08],[.95,.3],[.95,3.3],[.9,3.55],[.62,3.78],[.42,3.86],[.42,4.2],[.36,4.3],[.36,4.5],[0,4.5]].map(p=>new THREE.Vector2(p[0],p[1]));
 const cap=[[0,4.5],[.5,4.5],[.54,4.55],[.54,4.95],[.5,5.02],[0,5.02]].map(p=>new THREE.Vector2(p[0],p[1]));
 const COL={Glacier:0x3f66d8,Ember:0xd8642f,Moss:0x3a8f58};
-const body=new THREE.Mesh(new THREE.LatheGeometry(pts.slice(0,-3),72),new THREE.MeshStandardMaterial({color:COL.Glacier,metalness:.85,roughness:.22,envMapIntensity:1.4}));
+const body=new THREE.Mesh(new THREE.LatheGeometry(pts.slice(0,-3),72),new THREE.MeshPhysicalMaterial({color:COL.Glacier,metalness:.55,roughness:.38,clearcoat:1,clearcoatRoughness:.12,envMapIntensity:1.3}));
 const neck=new THREE.Mesh(new THREE.LatheGeometry(pts.slice(-4),72),body.material);
-const lid=new THREE.Mesh(new THREE.LatheGeometry(cap,72),new THREE.MeshStandardMaterial({color:0xeaeaf0,metalness:.9,roughness:.18}));
-const G=new THREE.Group();G.add(body,neck,lid);G.position.y=-2.5;S.add(G);
-S.add(new THREE.AmbientLight(0xffffff,.4));const dl=new THREE.DirectionalLight(0xffffff,2);dl.position.set(3,4,5);S.add(dl);
+const lid=new THREE.Mesh(new THREE.LatheGeometry(cap,72),new THREE.MeshStandardMaterial({color:0xdfe2e8,metalness:1,roughness:.2}));
+const steel=new THREE.MeshStandardMaterial({color:0xcfd3da,metalness:1,roughness:.16});
+const bandA=new THREE.Mesh(new THREE.CylinderGeometry(.955,.955,.06,72,1,true),steel);bandA.position.y=.95;
+const bandB=bandA.clone();bandB.position.y=2.75;
+const base=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,.1,72),steel);base.position.y=.04;
+const ring=new THREE.Mesh(new THREE.TorusGeometry(.44,.05,16,48),steel);ring.rotation.x=Math.PI/2;ring.position.y=4.28;
+const loop=new THREE.Mesh(new THREE.TorusGeometry(.3,.045,16,40,Math.PI*1.5),new THREE.MeshStandardMaterial({color:0x14161c,roughness:.7}));loop.position.set(0,4.95,0);loop.rotation.z=Math.PI*.75;
+const lblM=new THREE.MeshStandardMaterial({color:0xf3f1ea,metalness:0,roughness:.55});
+const lc=document.createElement('canvas');lc.width=512;lc.height=128;const lx2=lc.getContext('2d');lx2.fillStyle='#f3f1ea';lx2.fillRect(0,0,512,128);lx2.fillStyle='#111';lx2.font='700 62px Archivo,Arial';lx2.textAlign='center';lx2.fillText('AQUEL',256,82);
+lblM.map=new THREE.CanvasTexture(lc);lblM.map.colorSpace=THREE.SRGBColorSpace;
+const label=new THREE.Mesh(new THREE.CylinderGeometry(.962,.962,.5,72,1,true,Math.PI*.64-0.0,Math.PI*.72),lblM);label.position.y=1.9;
+const G=new THREE.Group();G.add(body,neck,lid,bandA,bandB,base,ring,loop,label);G.traverse(o=>{if(o.isMesh){o.castShadow=true}});G.userData.rim=1;G.position.y=-2.5;S.add(G);
+S.add(new THREE.AmbientLight(0xffffff,.15));const dl=new THREE.DirectionalLight(0xffffff,2.4);dl.position.set(3,6,5);dl.castShadow=false;dl.shadow.mapSize.set(1024,1024);dl.shadow.camera.left=-5;dl.shadow.camera.right=5;dl.shadow.camera.top=7;dl.shadow.camera.bottom=-7;dl.shadow.radius=8;S.add(dl);
+const rimL=new THREE.PointLight(0xaec4ff,25,14);rimL.position.set(-4,2,-3);S.add(rimL);
+
 // ring light shadow
-const sh=new THREE.Mesh(new THREE.CircleGeometry(1.5,48),new THREE.MeshBasicMaterial({color:0x0e1a3a,transparent:true,opacity:.15}));sh.rotation.x=-Math.PI/2;sh.position.y=-2.52;S.add(sh);
+const shc=document.createElement('canvas');shc.width=shc.height=128;const sg3=shc.getContext('2d');const rg3=sg3.createRadialGradient(64,64,6,64,64,64);rg3.addColorStop(0,'rgba(14,26,58,.55)');rg3.addColorStop(.6,'rgba(14,26,58,.18)');rg3.addColorStop(1,'rgba(14,26,58,0)');sg3.fillStyle=rg3;sg3.fillRect(0,0,128,128);
+const sh=new THREE.Mesh(new THREE.PlaneGeometry(4.6,4.6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shc),transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=-2.52;S.add(sh);
 let rot=0,vel=.006,drag=false,lx=0,tilt=0;
 addEventListener('pointerdown',e=>{drag=true;lx=e.clientX});addEventListener('pointerup',()=>drag=false);
 addEventListener('pointermove',e=>{if(drag){vel=(e.clientX-lx)*.008;lx=e.clientX}});
